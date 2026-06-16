@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AERO Engine // Enterprise Portfolio AI Weather Cockpit</title>
+    <style>
+        :root {
+            /* Premium Academic & Professional Light Theme - Pink Accent Shift */
+            --bg-gradient: linear-gradient(135deg, #fdf2f8 0%, #f1f5f9 100%);
+            --panel-bg: rgba(255, 255, 255, 0.9);
+            --panel-border: rgba(15, 23, 42, 0.06);
+            --accent-glow: #ec4899; /* Shifted to Pink */
+            --ai-glow: #be185d;     /* Deep Pink / Maroon Hue for AI */
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --subcard-bg: #fdf2f8;   /* Light Pink Tint for metrics */
+            --error-bg: #fee2e2;
+            --error-text: #991b1b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 60px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 2.8rem;
+            font-weight: 800;
+            background: linear-gradient(to right, var(--accent-glow), var(--ai-glow));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            margin-top: 8px;
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        /* Prolonged Executive Width Workspace Layout */
+        .dashboard-layout {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+        }
+
+        @media (min-width: 900px) {
+            .dashboard-layout {
+                grid-template-columns: 1fr 1.5fr;
+            }
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--panel-border);
+            border-radius: 24px;
+            padding: 35px;
+            box-shadow: 0 15px 35px rgba(236, 72, 153, 0.04);
+        }
+
+        .controls-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .search-container {
+            display: flex;
+            gap: 12px;
+        }
+
+        input {
+            flex: 1;
+            padding: 16px 20px;
+            border: 2px solid rgba(236, 72, 153, 0.1);
+            border-radius: 16px;
+            background: #ffffff;
+            color: var(--text-main);
+            font-size: 1rem;
+            font-weight: 500;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input:focus {
+            border-color: var(--accent-glow);
+            box-shadow: 0 0 14px rgba(236, 72, 153, 0.15);
+        }
+
+        button {
+            padding: 16px 24px;
+            border: none;
+            border-radius: 16px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--accent-glow);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(236, 72, 153, 0.25);
+        }
+
+        .btn-secondary {
+            background: #ffffff;
+            color: var(--text-main);
+            border: 2px solid rgba(236, 72, 153, 0.1);
+            width: 100%;
+        }
+
+        .btn-secondary:hover {
+            background: #fff1f2;
+            border-color: var(--accent-glow);
+            transform: translateY(-2px);
+        }
+
+        .error-card {
+            background: var(--error-bg);
+            color: var(--error-text);
+            border: 1px solid rgba(153, 27, 27, 0.15);
+            padding: 16px;
+            border-radius: 16px;
+            font-size: 0.95rem;
+            display: none;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .spinner {
+            display: none;
+            text-align: center;
+            padding: 30px 0;
+            color: var(--text-muted);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        /* Weather Diagnostics Panel */
+        .weather-main-view {
+            text-align: center;
+            display: none;
+        }
+
+        .weather-main-view.active {
+            display: block;
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        .location-name {
+            font-size: 2.1rem;
+            font-weight: 800;
+            margin-bottom: 4px;
+            color: #0f172a;
+        }
+
+        .weather-condition {
+            color: var(--text-muted);
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            margin-bottom: 25px;
+        }
+
+        .temp-huge {
+            font-size: 5.5rem;
+            font-weight: 800;
+            color: var(--accent-glow);
+            margin-bottom: 30px;
+            line-height: 1;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .subcard {
+            background: var(--subcard-bg);
+            border: 1px solid rgba(236, 72, 153, 0.05);
+            border-radius: 18px;
+            padding: 18px;
+            text-align: left;
+            transition: transform 0.25s ease;
+        }
+
+        .subcard:hover {
+            transform: translateY(-2px);
+        }
+
+        .subcard-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 6px;
+            font-weight: 700;
+        }
+
+        .subcard-value {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        /* Prolonged AI Advanced Metric Deck */
+        .ai-panel {
+            display: none;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .ai-panel.active {
+            display: flex;
+            animation: fadeIn 0.7s ease-out forwards;
+        }
+
+        .ai-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 2px solid rgba(236, 72, 153, 0.05);
+            padding-bottom: 16px;
+        }
+
+        .ai-badge {
+            background: linear-gradient(135deg, #ec4899 0%, #be185d 100%);
+            color: #ffffff;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .ai-title {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .ai-speech-bubble {
+            background: rgba(236, 72, 153, 0.03);
+            border-left: 5px solid var(--ai-glow);
+            padding: 20px;
+            border-radius: 4px 18px 18px 4px;
+            font-size: 1.05rem;
+            line-height: 1.6;
+            color: #334155;
+            font-weight: 500;
+        }
+
+        .ai-metric-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        @media (min-width: 650px) {
+            .ai-metric-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .insight-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: #ffffff;
+            border: 1px solid rgba(236, 72, 153, 0.05);
+            padding: 20px;
+            border-radius: 18px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.01);
+        }
+
+        .insight-header-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .insight-icon {
+            font-size: 1.6rem;
+        }
+
+        .insight-row h4 {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .insight-row p {
+            font-size: 0.92rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>AERO Weather Intelligence</h1>
+        <p>Enterprise Portfolio Interface // Real-Time Environmental Engine</p>
+    </header>
+
+    <div class="dashboard-layout">
+        
+        <div class="controls-wrapper">
+            <div class="panel">
+                <div class="search-container">
+                    <input type="text" id="cityInput" placeholder="Analyze target city... (e.g., Hyderabad)" autocomplete="off">
+                    <button class="btn-primary" id="searchBtn">Analyze</button>
+                </div>
+                <div style="margin-top: 14px;">
+                    <button class="btn-secondary" id="locationBtn">📍 Request Local Satellite Tracking</button>
+                </div>
+            </div>
+
+            <div class="error-card" id="errorCard"></div>
+            <div class="spinner" id="loadingSpinner">Compiling telemetry streams...</div>
+
+            <div class="panel weather-main-view" id="weatherMainPanel">
+                <h2 class="location-name" id="locationName">---</h2>
+                <p class="weather-condition" id="weatherDesc">---</p>
+                <div class="temp-huge"><span id="temperature">--</span>°C</div>
+
+                <div class="metrics-grid">
+                    <div class="subcard">
+                        <div class="subcard-label">Humidity</div>
+                        <div class="subcard-value" id="humidity">--</div>
+                    </div>
+                    <div class="subcard">
+                        <div class="subcard-label">Wind Velocity</div>
+                        <div class="subcard-value" id="windSpeed">--</div>
+                    </div>
+                    <div class="subcard">
+                        <div class="subcard-label">UV Index</div>
+                        <div class="subcard-value" id="uvIndex">--</div>
+                    </div>
+                    <div class="subcard">
+                        <div class="subcard-label">Apparent Feel</div>
+                        <div class="subcard-value" id="apparentTemp">--</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel ai-panel" id="aiPanel">
+            <div class="ai-header">
+                <span class="ai-badge">AI COGNITIVE ENGINE ACTIVE</span>
+                <h3 class="ai-title">Environmental Intelligence Matrix</h3>
+            </div>
+            
+            <div class="ai-speech-bubble" id="aiNarrative">
+                Awaiting geographic telemetry matrix connections to execute predictive reasoning scripts.
+            </div>
+
+            <div class="ai-metric-grid">
+                <div class="insight-row">
+                    <div class="insight-header-box">
+                        <div class="insight-icon">🧥</div>
+                        <h4>Adaptive Attire</h4>
+                    </div>
+                    <p id="aiClothing">Awaiting computation.</p>
+                </div>
+
+                <div class="insight-row">
+                    <div class="insight-header-box">
+                        <div class="insight-icon">📊</div>
+                        <h4>Thermal Comfort Index</h4>
+                    </div>
+                    <p id="aiComfort">Awaiting computation.</p>
+                </div>
+
+                <div class="insight-row">
+                    <div class="insight-header-box">
+                        <div class="insight-icon">💧</div>
+                        <h4>Hydration Allocation</h4>
+                    </div>
+                    <p id="aiHydration">Awaiting computation.</p>
+                </div>
+
+                <div class="insight-row">
+                    <div class="insight-header-box">
+                        <div class="insight-icon">💻</div>
+                        <h4>Workplace Viability</h4>
+                    </div>
+                    <p id="aiWorkspace">Awaiting computation.</p>
+                </div>
+
+                <div class="insight-row" style="grid-column: 1 / -1;">
+                    <div class="insight-header-box">
+                        <div class="insight-icon">⚠️</div>
+                        <h4>Ecological & Safety Alerts</h4>
+                    </div>
+                    <p id="aiAlerts">Awaiting computation.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // DOM Nodes Matrix
+        const cityInput = document.getElementById('cityInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const locationBtn = document.getElementById('locationBtn');
+        const errorCard = document.getElementById('errorCard');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        
+        const weatherMainPanel = document.getElementById('weatherMainPanel');
+        const aiPanel = document.getElementById('aiPanel');
+
+        const locationName = document.getElementById('locationName');
+        const weatherDesc = document.getElementById('weatherDesc');
+        const temperature = document.getElementById('temperature');
+        const humidity = document.getElementById('humidity');
+        const windSpeed = document.getElementById('windSpeed');
+        const uvIndex = document.getElementById('uvIndex');
+        const apparentTemp = document.getElementById('apparentTemp');
+
+        // AI Nodes Linked
+        const aiNarrative = document.getElementById('aiNarrative');
+        const aiClothing = document.getElementById('aiClothing');
+        const aiComfort = document.getElementById('aiComfort');
+        const aiHydration = document.getElementById('aiHydration');
+        const aiWorkspace = document.getElementById('aiWorkspace');
+        const aiAlerts = document.getElementById('aiAlerts');
+
+        // Events
+        searchBtn.addEventListener('click', () => handleExecution('city'));
+        locationBtn.addEventListener('click', () => handleExecution('geo'));
+        cityInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleExecution('city'); });
+
+        // Core Controller Execution Pipeline
+        async function handleExecution(mode) {
+            resetUIStates();
+            loadingSpinner.style.display = 'block';
+
+            try {
+                let lat, lon, targetTitle;
+
+                if (mode === 'city') {
+                    const cityName = cityInput.value.trim();
+                    if (!cityName) throw new Error('Please input an active city location query.');
+
+                    // Geocoding processing step
+                    const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=en&format=json`;
+                    const geoResponse = await fetch(geoUrl);
+                    const geoData = await geoResponse.json();
+
+                    if (!geoData.results || geoData.results.length === 0) {
+                        throw new Error(`Location metrics string unreachable for "${cityName}".`);
+                    }
+
+                    const match = geoData.results[0];
+                    lat = match.latitude;
+                    lon = match.longitude;
+                    targetTitle = `${match.name}, ${match.country || match.admin1}`;
+
+                } else if (mode === 'geo') {
+                    if (!navigator.geolocation) {
+                        throw new Error('Your browser platform sandbox lacks hardware location telemetry hooks.');
+                    }
+                    const position = await readDeviceCoordinates();
+                    lat = position.coords.latitude;
+                    lon = position.coords.longitude;
+                    targetTitle = "Local Satellite Anchor";
+                }
+
+                // Querying the real-time weather api forecast stream
+                const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,uv_index&timezone=auto`;
+                const weatherResponse = await fetch(weatherUrl);
+                if (!weatherResponse.ok) throw new Error('Primary database server failed to return structured metadata rows.');
+
+                const data = await weatherResponse.json();
+                renderMetrics(data.current, targetTitle);
+
+            } catch (err) {
+                showErrorCard(err.message || 'An unexpected analytical fault triggered.');
+            } finally {
+                loadingSpinner.style.display = 'none';
+            }
+        }
+
+        function readDeviceCoordinates() {
+            return new Promise((resolve, reject) => {
+                navigator.geolocation.getCurrentPosition(resolve, reject, {
+                    enableHighAccuracy: true,
+                    timeout: 7000
+                });
+            });
+        }
+
+        // Processing Metrics & Injecting DOM Layout
+        function renderMetrics(current, title) {
+            const temp = Math.round(current.temperature_2m);
+            const humid = current.relative_humidity_2m;
+            const wind = current.wind_speed_10m;
+            const uv = current.uv_index;
+            const feelsLike = Math.round(current.apparent_temperature);
+            const code = current.weather_code;
+
+            const interpretedCondition = interpretWMOCode(code);
+
+            locationName.textContent = title;
+            weatherDesc.textContent = interpretedCondition;
+            temperature.textContent = temp;
+            humidity.textContent = `${humid}%`;
+            windSpeed.textContent = `${wind} km/h`;
+            uvIndex.textContent = uv;
+            apparentTemp.textContent = `${feelsLike}°C`;
+
+            // Core Internship AI Analytical Processing Engine Loop
+            executeAIProcessingMatrix({ temp, humid, wind, uv, feelsLike, interpretedCondition, title });
+
+            weatherMainPanel.classList.add('active');
+            aiPanel.classList.add('active');
+        }
+
+        // Expanded Internship AI Analytical Processing Engine Matrix
+        function executeAIProcessingMatrix(w) {
+            let narrative = '';
+            let clothing = '';
+            let comfort = '';
+            let hydration = '';
+            let workspace = '';
+            let alerts = '';
+
+            // 1. Synthesize general text evaluation framework blocks
+            if (w.temp >= 33) {
+                narrative = `Critical microclimate heating index detected across ${w.title}. The raw thermal baseline of ${w.temp}°C combined with radiant solar index ${w.uv} presents heavy physiological stress thresholds. Hydration balancing protocols should be immediately deployed.`;
+                clothing = 'Ultra-lightweight, loose technical weaves or natural linen. UV protection glasses and high-SPF coatings are critical.';
+                comfort = 'Severe Thermal Load. Accelerated cardiovascular cooling processes running.';
+                hydration = 'Turnover Target: 400ml to 600ml of mineral-balanced liquids per exposure hour.';
+                workspace = 'Restricted Viability. Outdoor field tasks should be limited to short bursts or moved to shaded environments.';
+                alerts = w.uv >= 6 ? '🔴 CRITICAL UV WARNING: Tissue exposure risk elevated.' : '⚠️ High heat indices checked.';
+            } else if (w.temp >= 18 && w.temp < 33) {
+                narrative = `System indicators verify highly stable atmospheric conditions for ${w.title}. Temperature values sit comfortably at ${w.temp}°C. Native relative humidity yields a clean internal thermal curve.`;
+                clothing = 'Standard casual professional configurations. Breathable fabrics or light workspace outerwear blends.';
+                comfort = 'Optimal Biological Zone. Homeostatic biological baseline running efficiently.';
+                hydration = 'Turnover Target: Standard maintenance limits (~250ml per operational hour).';
+                workspace = 'Unrestricted Viability. Excellent parameter balance for general logistics, field studies, or code runs.';
+                alerts = '🟢 System Operating Clear. Telemetry falls within strict green-band safety tolerances.';
+            } else {
+                narrative = `Atmospheric data logs show cold ambient structures at ${w.temp}°C near ${w.title}. Wind speed profiles reaching ${w.wind} km/h are causing accelerated convective cooling across surface nodes.`;
+                clothing = 'Multi-tier insulated architectures. Use a high-density base layer paired with windbreakers or softshell coverings.';
+                comfort = 'High Wind Chill Impact. Real-world apparent feel matches ${w.feelsLike}°C.';
+                hydration = 'Turnover Target: Low moisture evaporation offset required; heated thermal fluids recommended.';
+                workspace = 'Conditional Viability. Standard operations are fine; cold weather checks on delicate instrumentation advised.';
+                alerts = w.wind > 25 ? '⚠️ SUB-NORMAL TEMPERATURE & WIND VELOCITY ALERT: Secure baseline safety steps.' : '❄️ Low climate index.';
+            }
+
+            // Secondary compound validation tracking modules for rain systems
+            if (w.interpretedCondition.includes('Rain') || w.interpretedCondition.includes('Drizzle')) {
+                narrative += ' Active precipitation cells are dumping water payloads onto regional surface grids.';
+                clothing += ' Deploy hydrophobic synthetic shells or an umbrella to avoid thermal drop from damp clothes.';
+                workspace = 'Marginal Outdoor Viability. Outdoor operations halted due to moisture restrictions.';
+                alerts += ' 🌧️ LOGISTICAL SURFACE ALERT: Ground friction levels are dropping; risk indexes elevated across transit lanes.';
+            }
+
+            // Render variables to screen fields
+            aiNarrative.textContent = narrative;
+            aiClothing.textContent = clothing;
+            aiComfort.textContent = comfort;
+            aiHydration.textContent = hydration;
+            aiWorkspace.textContent = workspace;
+            aiAlerts.textContent = alerts;
+        }
+
+        // Mapping standard WMO codes into diagnostic categories
+        function interpretWMOCode(code) {
+            if (code === 0) return 'Clear Sky';
+            if (code >= 1 && code <= 3) return 'Partly Cloudy Horizon';
+            if (code >= 45 && code <= 48) return 'Suspended Fog/Misty Layers';
+            if (code >= 51 && code <= 55) return 'Precipitation Drizzle';
+            if (code >= 61 && code <= 65) return 'Active Rain Layer Systems';
+            if (code >= 71 && code <= 75) return 'Active Snowfall Fields';
+            if (code >= 80 && code <= 82) return 'Dynamic Rain Showers';
+            if (code >= 95) return 'Violent Thunderstorm Cell';
+            return 'Atmospheric Vector Drift';
+        }
+
+        function resetUIStates() {
+            errorCard.style.display = 'none';
+            weatherMainPanel.classList.remove('active');
+            aiPanel.classList.remove('active');
+        }
+
+        function showErrorCard(msg) {
+            errorCard.textContent = msg;
+            errorCard.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
